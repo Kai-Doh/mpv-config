@@ -31,11 +31,11 @@ Built on AMD hardware (Radeon RX 7900 XTX). NVIDIA users may want to tweak `gpu-
 
 \\\powershell
 # Back up your existing config if you have one
-if (Test-Path ""\C:\Users\karlt\AppData\Roaming\mpv"") {
-    Rename-Item ""\C:\Users\karlt\AppData\Roaming\mpv"" ""\C:\Users\karlt\AppData\Roaming\mpv.backup""
+if (Test-Path ""\C:\Users\USER\AppData\Roaming\mpv"") {
+    Rename-Item ""\C:\Users\USER\AppData\Roaming\mpv"" ""\C:\Users\USER\AppData\Roaming\mpv.backup""
 }
 
-git clone https://github.com/Kai-Doh/mpv-config.git ""\C:\Users\karlt\AppData\Roaming\mpv""
+git clone https://github.com/Kai-Doh/mpv-config.git ""\C:\Users\USER\AppData\Roaming\mpv""
 \\\
 
 ### 2. Download Anime4K shaders
@@ -45,10 +45,10 @@ The shader files are large and licensed separately — fetch them from upstream:
 \\\powershell
 \ = Invoke-RestMethod ""https://api.github.com/repos/bloc97/Anime4K/releases/latest""
 \ = \.assets | Where-Object { \.name -like ""GLSL*Windows*.zip"" } | Select-Object -First 1
-curl.exe -L -o ""\C:\Users\karlt\AppData\Local\Temp\anime4k.zip"" \.browser_download_url
-Expand-Archive ""\C:\Users\karlt\AppData\Local\Temp\anime4k.zip"" -DestinationPath ""\C:\Users\karlt\AppData\Local\Temp\anime4k"" -Force
-Get-ChildItem ""\C:\Users\karlt\AppData\Local\Temp\anime4k"" -Filter ""*.glsl"" -Recurse |
-    Copy-Item -Destination ""\C:\Users\karlt\AppData\Roaming\mpv\shaders\""
+curl.exe -L -o ""\C:\Users\USER\AppData\Local\Temp\anime4k.zip"" \.browser_download_url
+Expand-Archive ""\C:\Users\USER\AppData\Local\Temp\anime4k.zip"" -DestinationPath ""\C:\Users\USER\AppData\Local\Temp\anime4k"" -Force
+Get-ChildItem ""\C:\Users\USER\AppData\Local\Temp\anime4k"" -Filter ""*.glsl"" -Recurse |
+    Copy-Item -Destination ""\C:\Users\USER\AppData\Roaming\mpv\shaders\""
 \\\
 
 ### 3. SVP integration (optional)
@@ -71,7 +71,7 @@ Note: SVP's version-numbered subdirs change with updates. If SVP integration bre
 ### 4. Install autoload (optional)
 
 \\\powershell
-curl.exe -L -o ""\C:\Users\karlt\AppData\Roaming\mpv\scripts\autoload.lua"" ""https://raw.githubusercontent.com/mpv-player/mpv/master/TOOLS/lua/autoload.lua""
+curl.exe -L -o ""\C:\Users\USER\AppData\Roaming\mpv\scripts\autoload.lua"" ""https://raw.githubusercontent.com/mpv-player/mpv/master/TOOLS/lua/autoload.lua""
 \\\
 
 ### 5. Restart MPV
@@ -130,17 +130,17 @@ After installing SVP, create a profile tuned for anime:
 To make Stremio Community Edition's embedded MPV use this config:
 
 \\\powershell
-\ = ""\C:\Users\karlt\AppData\Local\Programs\LNV\Stremio-5\portable_config""
+\ = ""\C:\Users\USER\AppData\Local\Programs\LNV\Stremio-5\portable_config""
 
 # Backup Stremio's defaults
 Copy-Item \ ""\.backup"" -Recurse
 
 # Symlink your MPV config files into Stremio (requires Developer Mode or admin)
-New-Item -ItemType SymbolicLink -Path ""\\mpv.conf"" -Target ""\C:\Users\karlt\AppData\Roaming\mpv\mpv.conf""
-New-Item -ItemType SymbolicLink -Path ""\\scripts"" -Target ""\C:\Users\karlt\AppData\Roaming\mpv\scripts""
-New-Item -ItemType SymbolicLink -Path ""\\script-opts"" -Target ""\C:\Users\karlt\AppData\Roaming\mpv\script-opts""
-New-Item -ItemType SymbolicLink -Path ""\\shaders"" -Target ""\C:\Users\karlt\AppData\Roaming\mpv\shaders""
-New-Item -ItemType SymbolicLink -Path ""\\input.conf"" -Target ""\C:\Users\karlt\AppData\Roaming\mpv\input.conf""
+New-Item -ItemType SymbolicLink -Path ""\\mpv.conf"" -Target ""\C:\Users\USER\AppData\Roaming\mpv\mpv.conf""
+New-Item -ItemType SymbolicLink -Path ""\\scripts"" -Target ""\C:\Users\USER\AppData\Roaming\mpv\scripts""
+New-Item -ItemType SymbolicLink -Path ""\\script-opts"" -Target ""\C:\Users\USER\AppData\Roaming\mpv\script-opts""
+New-Item -ItemType SymbolicLink -Path ""\\shaders"" -Target ""\C:\Users\USER\AppData\Roaming\mpv\shaders""
+New-Item -ItemType SymbolicLink -Path ""\\input.conf"" -Target ""\C:\Users\USER\AppData\Roaming\mpv\input.conf""
 \\\
 
 **Important caveat**: Stremio Community uses **embedded libmpv**, not a separate `mpv.exe` process. This means **SVP cannot inject** into Stremio's player. For SVP to work with Stremio streams, you need to use the M3U external player export option in Stremio settings, which launches standalone MPV.
