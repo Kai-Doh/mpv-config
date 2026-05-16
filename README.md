@@ -14,7 +14,6 @@ Built on AMD hardware (Radeon RX 7900 XTX). NVIDIA users may want to tweak `gpu-
 - **Auto-playlist** — opens one episode, queues the rest of the folder
 - **Seekbar thumbnails** — via thumbfast
 - **Streaming-friendly cache** — tuned for SMB shares and HTTP streams
-- **Stremio Community integration** — symlink instructions so Stremio's embedded MPV uses this config
 
 ## Prerequisites
 
@@ -29,54 +28,77 @@ Built on AMD hardware (Radeon RX 7900 XTX). NVIDIA users may want to tweak `gpu-
 
 ### 1. Clone this repo into MPV's config location
 
-\\\powershell
+```powershell
 # Back up your existing config if you have one
-if (Test-Path ""\C:\Users\USER\AppData\Roaming\mpv"") {
-    Rename-Item ""\C:\Users\USER\AppData\Roaming\mpv"" ""\C:\Users\USER\AppData\Roaming\mpv.backup""
+if (Test-Path "$env:APPDATA\mpv") {
+    Rename-Item "$env:APPDATA\mpv" "$env:APPDATA\mpv.backup"
 }
 
-git clone https://github.com/Kai-Doh/mpv-config.git ""\C:\Users\USER\AppData\Roaming\mpv""
-\\\
+git clone https://github.com/Kai-Doh/mpv-config.git "$env:APPDATA\mpv"
+```
 
-### 2. Download Anime4K shaders
+### 2. Install third-party scripts
 
-The shader files are large and licensed separately — fetch them from upstream:
+These come from upstream repos and are fetched at install time:
 
-\\\powershell
-\ = Invoke-RestMethod ""https://api.github.com/repos/bloc97/Anime4K/releases/latest""
-\ = \.assets | Where-Object { \.name -like ""GLSL*Windows*.zip"" } | Select-Object -First 1
-curl.exe -L -o ""\C:\Users\USER\AppData\Local\Temp\anime4k.zip"" \.browser_download_url
-Expand-Archive ""\C:\Users\USER\AppData\Local\Temp\anime4k.zip"" -DestinationPath ""\C:\Users\USER\AppData\Local\Temp\anime4k"" -Force
-Get-ChildItem ""\C:\Users\USER\AppData\Local\Temp\anime4k"" -Filter ""*.glsl"" -Recurse |
-    Copy-Item -Destination ""\C:\Users\USER\AppData\Roaming\mpv\shaders\""
-\\\
+```powershell
+$mpvDir = "$env:APPDATA\mpv"
+New-Item -ItemType Directory -Force -Path "$mpvDir\scripts" | Out-Null
+New-Item -ItemType Directory -Force -Path "$mpvDir\fonts" | Out-Null
 
-### 3. SVP integration (optional)
+# ModernZ OSC (from release assets)
+$release = Invoke-RestMethod "https://api.github.com/repos/Samillion/ModernZ/releases/latest"
+curl.exe -L -o "$mpvDir\scripts\modernz.lua" ($release.assets | Where-Object { $_.name -eq "modernz.lua" }).browser_download_url
+curl.exe -L -o "$mpvDir\fonts\modernz-icons.ttf" ($release.assets | Where-Object { $_.name -eq "modernz-icons.ttf" }).browser_download_url
 
-If you have SVP 4 installed, add its Python and VapourSynth dirs to PATH so MPV can find them:
+# thumbfast (seekbar thumbnails)
+curl.exe -L -o "$mpvDir\scripts\thumbfast.lua" "https://raw.githubusercontent.com/po5/thumbfast/master/thumbfast.lua"
 
-\\\powershell
-\ = ""C:\Program Files\SVP 4""
-\ = (Get-ChildItem ""\\extensions\python64\*"" -Directory | Select-Object -Last 1).FullName
-\ = (Get-ChildItem ""\\extensions\vps_portable64\*"" -Directory | Select-Object -Last 1).FullName
+# SponsorBlock minimal
+curl.exe -L -o "$mpvDir\scripts\sponsorblock_minimal.lua" "https://codeberg.org/jouni/mpv_sponsorblock_minimal/raw/branch/master/sponsorblock_minimal.lua"
 
-\ = [Environment]::GetEnvironmentVariable(""PATH"", ""User"")
-\ = ""\;\\mpv64;\;\""
-[Environment]::SetEnvironmentVariable(""PATH"", \, ""User"")
-[Environment]::SetEnvironmentVariable(""PYTHONPATH"", \, ""User"")
-\\\
+# Autoload (next episode auto-queue)
+curl.exe -L -o "$mpvDir\scripts\autoload.lua" "https://raw.githubusercontent.com/mpv-player/mpv/master/TOOLS/lua/autoload.lua"
+
+# mpvSockets (SVP integration — copy from your SVP install)
+if (Test-Path "C:\Program Files\SVP 4\mpv64\scripts\mpvSockets.lua") {
+    Copy-Item "C:\Program Files\SVP 4\mpv64\scripts\mpvSockets.lua" "$mpvDir\scripts\"
+}
+```
+
+### 3. Download Anime4K shaders
+
+```powershell
+$mpvDir = "$env:APPDATA\mpv"
+New-Item -ItemType Directory -Force -Path "$mpvDir\shaders" | Out-Null
+
+$release = Invoke-RestMethod "https://api.github.com/repos/bloc97/Anime4K/releases/latest"
+$zipAsset = $release.assets | Where-Object { $_.name -like "GLSL*Windows*.zip" } | Select-Object -First 1
+curl.exe -L -o "$env:TEMP\anime4k.zip" $zipAsset.browser_download_url
+Expand-Archive "$env:TEMP\anime4k.zip" -DestinationPath "$env:TEMP\anime4k" -Force
+Get-ChildItem "$env:TEMP\anime4k" -Filter "*.glsl" -Recurse | Copy-Item -Destination "$mpvDir\shaders\"
+```
+
+### 4. SVP integration (optional)
+
+If you have SVP 4 installed, add its Python and VapourSynth dirs to PATH:
+
+```powershell
+$svpRoot = "C:\Program Files\SVP 4"
+$pyDir = (Get-ChildItem "$svpRoot\extensions\python64\*" -Directory | Select-Object -Last 1).FullName
+$vpsDir = (Get-ChildItem "$svpRoot\extensions\vps_portable64\*" -Directory | Select-Object -Last 1).FullName
+
+$currentPath = [Environment]::GetEnvironmentVariable("PATH", "User")
+$newPath = "$currentPath;$svpRoot\mpv64;$pyDir;$vpsDir"
+[Environment]::SetEnvironmentVariable("PATH", $newPath, "User")
+[Environment]::SetEnvironmentVariable("PYTHONPATH", $vpsDir, "User")
+```
 
 Note: SVP's version-numbered subdirs change with updates. If SVP integration breaks after an SVP update, re-run the above to refresh paths.
 
-### 4. Install autoload (optional)
-
-\\\powershell
-curl.exe -L -o ""\C:\Users\USER\AppData\Roaming\mpv\scripts\autoload.lua"" ""https://raw.githubusercontent.com/mpv-player/mpv/master/TOOLS/lua/autoload.lua""
-\\\
-
 ### 5. Restart MPV
 
-Open any video. You should see the ModernZ OSC at the bottom, and an OSD message showing the SVP toggle decision.
+Open any video. You should see the ModernZ OSC at the bottom and an OSD message showing the SVP toggle decision.
 
 ## Hotkeys
 
@@ -99,12 +121,12 @@ The SVP auto-toggle script decides whether SVP should run, in priority order:
 
 1. **Manual override** via `S` key wins over all auto-detection
 2. **Path-based**: `\anime\` → SVP on; `\movies\` or `\series\` → SVP off
-3. **HDR content** (bt.2020 primaries + PQ/HLG gamma) → SVP off (HDR+interpolation pairs poorly)
-4. **Already high fps** (≥47 fps) → SVP off (would oversmooth)
-5. **4K + 24fps** → SVP off (assumes cinematic film, preserves intent)
-6. **Default** → SVP on (assumes animation or standard content needing smoothing)
+3. **HDR content** (bt.2020 primaries + PQ/HLG gamma) → SVP off
+4. **Already high fps** (≥47 fps) → SVP off
+5. **4K + 24fps** → SVP off (cinematic film)
+6. **Default** → SVP on
 
-The OSD shows the decision and reason on every file load. Press `S` to cycle through manual states if the auto-detection is wrong for your current file.
+The OSD shows the decision and reason on every file load. Press `S` to cycle through manual states if auto-detection is wrong.
 
 ## HDR auto-profile
 
@@ -114,7 +136,7 @@ The OSD shows the decision and reason on every file load. Press `S` to cycle thr
 
 After installing SVP, create a profile tuned for anime:
 
-- Target framerate: **To screen** (matches your display refresh)
+- Target framerate: **To screen**
 - Frame interpolation mode: **Adaptive**
 - SVP shader: **2. Sharp (anime)**
 - Artifacts masking: **Strongest**
@@ -129,28 +151,28 @@ After installing SVP, create a profile tuned for anime:
 
 To make Stremio Community Edition's embedded MPV use this config:
 
-\\\powershell
-\ = ""\C:\Users\USER\AppData\Local\Programs\LNV\Stremio-5\portable_config""
+```powershell
+$stremioConfig = "$env:LOCALAPPDATA\Programs\LNV\Stremio-5\portable_config"
 
 # Backup Stremio's defaults
-Copy-Item \ ""\.backup"" -Recurse
+Copy-Item $stremioConfig "$stremioConfig.backup" -Recurse
 
-# Symlink your MPV config files into Stremio (requires Developer Mode or admin)
-New-Item -ItemType SymbolicLink -Path ""\\mpv.conf"" -Target ""\C:\Users\USER\AppData\Roaming\mpv\mpv.conf""
-New-Item -ItemType SymbolicLink -Path ""\\scripts"" -Target ""\C:\Users\USER\AppData\Roaming\mpv\scripts""
-New-Item -ItemType SymbolicLink -Path ""\\script-opts"" -Target ""\C:\Users\USER\AppData\Roaming\mpv\script-opts""
-New-Item -ItemType SymbolicLink -Path ""\\shaders"" -Target ""\C:\Users\USER\AppData\Roaming\mpv\shaders""
-New-Item -ItemType SymbolicLink -Path ""\\input.conf"" -Target ""\C:\Users\USER\AppData\Roaming\mpv\input.conf""
-\\\
+# Symlink (requires Developer Mode enabled or admin PowerShell)
+New-Item -ItemType SymbolicLink -Path "$stremioConfig\mpv.conf" -Target "$env:APPDATA\mpv\mpv.conf"
+New-Item -ItemType SymbolicLink -Path "$stremioConfig\scripts" -Target "$env:APPDATA\mpv\scripts"
+New-Item -ItemType SymbolicLink -Path "$stremioConfig\script-opts" -Target "$env:APPDATA\mpv\script-opts"
+New-Item -ItemType SymbolicLink -Path "$stremioConfig\shaders" -Target "$env:APPDATA\mpv\shaders"
+New-Item -ItemType SymbolicLink -Path "$stremioConfig\input.conf" -Target "$env:APPDATA\mpv\input.conf"
+```
 
-**Important caveat**: Stremio Community uses **embedded libmpv**, not a separate `mpv.exe` process. This means **SVP cannot inject** into Stremio's player. For SVP to work with Stremio streams, you need to use the M3U external player export option in Stremio settings, which launches standalone MPV.
+**Important caveat**: Stremio Community uses embedded libmpv, not a separate `mpv.exe` process. This means SVP cannot inject into Stremio's player. For SVP to work with Stremio streams, use the M3U external player export option in Stremio settings, which launches standalone MPV.
 
 ## Known limitations
 
 - SVP requires standalone `mpv.exe`; embedded libmpv (Stremio Community, web players, etc.) cannot use it
-- Anime4K shaders are not included in this repo — fetch them from upstream releases (see Installation step 2)
-- The `svp_toggle.lua` script relies on path-based detection. Streams via Stremio don't have `\anime\` in the URL path, so it falls back to HDR/fps detection instead
-- Mode A+A and similar ""+"" modes can oversharpen on 1:1 resolution playback; only use them when actually upscaling to a higher-res display
+- Anime4K shaders not bundled — fetch them from upstream (see Installation step 3)
+- The `svp_toggle.lua` script relies on path-based detection. Streams via Stremio do not have `\anime\` in the URL path, so it falls back to HDR/fps detection
+- Mode A+A and similar "+" modes can oversharpen on 1:1 resolution playback; only use them when actually upscaling to a higher-res display
 
 ## Credits
 
