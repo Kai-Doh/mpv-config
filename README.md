@@ -147,31 +147,11 @@ After installing SVP, create a profile tuned for anime:
 - Wide search: **Strong**
 - Processing of scene changes: **Repeat frame**
 
-## Stremio Community integration
-
-To make Stremio Community Edition's embedded MPV use this config:
-
-```powershell
-$stremioConfig = "$env:LOCALAPPDATA\Programs\LNV\Stremio-5\portable_config"
-
-# Backup Stremio's defaults
-Copy-Item $stremioConfig "$stremioConfig.backup" -Recurse
-
-# Symlink (requires Developer Mode enabled or admin PowerShell)
-New-Item -ItemType SymbolicLink -Path "$stremioConfig\mpv.conf" -Target "$env:APPDATA\mpv\mpv.conf"
-New-Item -ItemType SymbolicLink -Path "$stremioConfig\scripts" -Target "$env:APPDATA\mpv\scripts"
-New-Item -ItemType SymbolicLink -Path "$stremioConfig\script-opts" -Target "$env:APPDATA\mpv\script-opts"
-New-Item -ItemType SymbolicLink -Path "$stremioConfig\shaders" -Target "$env:APPDATA\mpv\shaders"
-New-Item -ItemType SymbolicLink -Path "$stremioConfig\input.conf" -Target "$env:APPDATA\mpv\input.conf"
-```
-
-**Important caveat**: Stremio Community uses embedded libmpv, not a separate `mpv.exe` process. This means SVP cannot inject into Stremio's player. For SVP to work with Stremio streams, use the M3U external player export option in Stremio settings, which launches standalone MPV.
-
 ## Known limitations
 
-- SVP requires standalone `mpv.exe`; embedded libmpv (Stremio Community, web players, etc.) cannot use it
+- SVP requires standalone `mpv.exe`; embedded libmpv (web players, etc.) cannot use it
 - Anime4K shaders not bundled — fetch them from upstream (see Installation step 3)
-- The `svp_toggle.lua` script relies on path-based detection. Streams via Stremio do not have `\anime\` in the URL path, so it falls back to HDR/fps detection
+- The `svp_toggle.lua` script relies on path-based detection. Streamed content without `\anime\` in the path falls back to HDR/fps detection
 - Mode A+A and similar "+" modes can oversharpen on 1:1 resolution playback; only use them when actually upscaling to a higher-res display
 
 ## Credits
